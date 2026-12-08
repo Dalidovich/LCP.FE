@@ -89,6 +89,7 @@ export class VideoPlayerComponent implements OnInit, OnDestroy {
   private watchTracker: WatchTracker | null = null;
   private mostWatchedEnabled = false;
   private destroy$ = new Subject<void>();
+  private videoChange$ = new Subject<void>();
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -123,6 +124,7 @@ export class VideoPlayerComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$),
       switchMap(params => {
         const id = params.get('id')?.trim();
+        this.videoChange$.next();
         this.error.set(null);
         if (!id) {
           this.error.set('No video was requested.');
@@ -180,6 +182,7 @@ export class VideoPlayerComponent implements OnInit, OnDestroy {
     this.collectionError.set(null);
     this.collectionLoading.set(false);
     this.similarVideos.set([]);
+    this.similarLoading.set(false);
     this.similarPage = 1;
     this.similarTotalPages = 1;
     this.accumulatedTime = 0;
@@ -204,6 +207,8 @@ export class VideoPlayerComponent implements OnInit, OnDestroy {
       el.removeAttribute('src');
       el.load();
     }
+    this.videoChange$.next();
+    this.videoChange$.complete();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -229,7 +234,7 @@ export class VideoPlayerComponent implements OnInit, OnDestroy {
     if (video.collectionId) {
       this.loadCollectionVideos(video.collectionId, video.id);
     }
-    timer(0).pipe(takeUntil(this.destroy$)).subscribe(() => {
+    timer(0).pipe(takeUntil(this.videoChange$)).subscribe(() => {
       const el = this.videoEl()?.nativeElement;
       if (el) {
         this.watchTracker = new WatchTracker(video.id);
@@ -241,11 +246,11 @@ export class VideoPlayerComponent implements OnInit, OnDestroy {
   private loadCollectionVideos(collectionId: string, currentId: string): void {
     this.collectionLoading.set(true);
     this.collectionError.set(null);
-    this.fetchAllCollectionVideos(collectionId).pipe(takeUntil(this.destroy$)).subscribe({
+    this.fetchAllCollectionVideos(collectionId).pipe(takeUntil(this.videoChange$)).subscribe({
       next: videos => {
         this.collectionVideos.set(videos);
         this.collectionLoading.set(false);
-        timer(0).pipe(takeUntil(this.destroy$)).subscribe(() => this.scrollToCurrent(currentId));
+        timer(0).pipe(takeUntil(this.videoChange$)).subscribe(() => this.scrollToCurrent(currentId));
       },
       error: () => {
         this.collectionVideos.set([]);
@@ -282,7 +287,7 @@ export class VideoPlayerComponent implements OnInit, OnDestroy {
     const id = this.currentVideoId;
     if (!id) return;
     this.similarLoading.set(true);
-    this.videoService.getSimilar(id, page).pipe(takeUntil(this.destroy$)).subscribe(result => {
+    this.videoService.getSimilar(id, page).pipe(takeUntil(this.videoChange$)).subscribe(result => {
       if (page === 1) {
         this.similarVideos.set(result.items);
       } else {
@@ -331,7 +336,7 @@ export class VideoPlayerComponent implements OnInit, OnDestroy {
   }
 
   private applyPlaybackSettings(video: VideoDto): void {
-    this.settingsService.get().pipe(takeUntil(this.destroy$)).subscribe(settings => {
+    this.settingsService.get().pipe(takeUntil(this.videoChange$)).subscribe(settings => {
       if (this.currentVideoId !== video.id) return;
       this.mostWatchedEnabled = settings.mostWatched;
       if (settings.animeSpeedUp && video.type === VideoType.Anime) {

@@ -2,6 +2,7 @@ import { Component, OnInit, signal, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterOutlet, RouterLink, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { finalize } from 'rxjs';
 import { AuthService } from './services/auth.service';
 import { SettingsService } from './services/settings.service';
 import { VideoService } from './services/video.service';
@@ -17,6 +18,8 @@ export class App implements OnInit {
   readonly password = signal('');
   readonly error = signal('');
   readonly checking = signal(false);
+
+  private randomPending = false;
 
   private videoService = inject(VideoService);
   private router = inject(Router);
@@ -57,9 +60,14 @@ export class App implements OnInit {
   }
 
   openRandomVideo(): void {
-    this.videoService.getRandom().subscribe(video => {
-      this.router.navigate(['/videos', video.id, 'play']);
-    });
+    if (this.randomPending) return;
+    this.randomPending = true;
+    this.videoService
+      .getRandom()
+      .pipe(finalize(() => (this.randomPending = false)))
+      .subscribe(video => {
+        this.router.navigate(['/videos', video.id, 'play']);
+      });
   }
 
   submit(): void {
