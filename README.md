@@ -1,5 +1,7 @@
 # LCP.FE — Local Cinema Player (Frontend)
 
+> **This repository is the frontend only — one part of the Local Cinema Player application.** The application consists of two separate repositories that work together: this one (LCP.FE, Angular web UI) and [LCP.BE](https://github.com/anomalyco/LCP.BE) (.NET REST API). The frontend does not work on its own and requires LCP.BE to be running.
+
 Web UI for [LCP.BE](https://github.com/anomalyco/LCP.BE). Browse, edit metadata, and stream local video files from the .NET backend.
 
 Angular 21 standalone application with signal-based state, dark/light theming, and a password gate.
